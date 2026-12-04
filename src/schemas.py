@@ -1,6 +1,6 @@
 """Pydantic-контракты API приложения."""
 
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Literal
 
@@ -104,6 +104,7 @@ class DisplayRate(BaseModel):
 
     quote: str
     value: float = Field(gt=0, allow_inf_nan=False)
+    change_pct: float | None = Field(default=None, allow_inf_nan=False)
 
 
 class RatesResponse(BaseModel):
@@ -114,3 +115,18 @@ class RatesResponse(BaseModel):
     rate_date: date
     stale: bool
     rates: list[DisplayRate]
+    previous_date: date | None = None
+    next_publication_at: datetime | None = None
+
+
+ChartCurrency = Literal["EUR", "JPY", "GBP", "CNY"]
+
+
+class RatePoint(BaseModel):
+    date: date
+    value: float = Field(gt=0, allow_inf_nan=False)
+
+
+class RateHistory(BaseModel):
+    quote: ChartCurrency
+    points: list[RatePoint]

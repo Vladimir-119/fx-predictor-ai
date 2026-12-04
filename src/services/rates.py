@@ -2,7 +2,8 @@
 
 import asyncio
 import logging
-from datetime import date, datetime, time, timedelta
+from collections import defaultdict
+from datetime import UTC, date, datetime, time, timedelta
 from xml.etree import ElementTree
 from zoneinfo import ZoneInfo
 
@@ -14,7 +15,14 @@ from dateutil.easter import easter
 from src import db, logging_config
 from src.config import Settings, get_settings
 from src.ml.data import RAW_PATH, verify_snapshot
-from src.schemas import DisplayRate, RateObservation, RatesResponse
+from src.schemas import (
+    ChartCurrency,
+    DisplayRate,
+    RateHistory,
+    RateObservation,
+    RatePoint,
+    RatesResponse,
+)
 
 log = logging.getLogger(__name__)
 MAX_ECB_XML_BYTES = 32 * 1024 * 1024
@@ -157,24 +165,74 @@ async def latest_rates(pool: asyncpg.Pool, now: datetime) -> RatesResponse:
     rows = await pool.fetch(
         """SELECT quote, value, rate_date FROM exchange_rates
         WHERE source = 'ecb' AND base = 'EUR' AND rate_type = 'reference'
-          AND rate_date = (SELECT max(rate_date) FROM exchange_rates
+          AND rate_date IN (SELECT DISTINCT rate_date FROM exchange_rates
               WHERE source = 'ecb' AND base = 'EUR' AND rate_type = 'reference'
-                AND rate_date <= $1)
-        ORDER BY quote""",
+                AND rate_date <= $1 ORDER BY rate_date DESC LIMIT 2)
+        ORDER BY rate_date DESC, quote""",
         now.date(),
     )
     if not rows:
         raise ValueError("Rates are missing; run make update-rates")
-    dollar = next((row["value"] for row in rows if row["quote"] == "USD"), None)
-    if dollar is None:
+    by_date: dict[date, dict[str, float]] = defaultdict(dict)
+    for row in rows:
+        by_date[row["rate_date"]][row["quote"]] = row["value"]
+    dates = sorted(by_date, reverse=True)
+    latest = dates[0]
+    current = usd_quotes(by_date[latest])
+    if not current:
         raise ValueError("ECB table has no USD quote")
-    displayed = [DisplayRate(quote="EUR", value=1.0 / dollar)]
-    displayed.extend(DisplayRate(quote=row["quote"], value=row["value"] / dollar) for row in rows)
+    previous = dates[1] if len(dates) > 1 else None
+    previous_quotes = usd_quotes(by_date[previous]) if previous else {}
     return RatesResponse(
-        rate_date=rows[0]["rate_date"],
-        stale=rows[0]["rate_date"] < expected_latest_date(now),
-        rates=displayed,
+        rate_date=latest,
+        previous_date=previous,
+        stale=latest < expected_latest_date(now),
+        next_publication_at=datetime.combine(
+            next_publication_date(latest), time(16), ZoneInfo("Europe/Berlin")
+        ).astimezone(UTC),
+        rates=[
+            DisplayRate(
+                quote=quote,
+                value=value,
+                change_pct=percentage_change(value, previous_quotes.get(quote)),
+            )
+            for quote, value in current.items()
+        ],
     )
+
+
+async def chart_history(pool: asyncpg.Pool, quote: ChartCurrency, now: datetime) -> RateHistory:
+    """Справочные курсы ЕЦБ за десять календарных дней, без заполнения выходных."""
+    end = now.astimezone(ZoneInfo("Europe/Berlin")).date()
+    rows = await pool.fetch(
+        """SELECT quote, value, rate_date FROM exchange_rates
+        WHERE source = 'ecb' AND base = 'EUR' AND rate_type = 'reference'
+          AND rate_date BETWEEN $1 AND $2 AND quote IN ('USD', $3)
+        ORDER BY rate_date""",
+        end - timedelta(days=9),
+        end,
+        quote,
+    )
+    by_date: dict[date, dict[str, float]] = defaultdict(dict)
+    for row in rows:
+        by_date[row["rate_date"]][row["quote"]] = row["value"]
+    points = []
+    for day, published in sorted(by_date.items()):
+        value = usd_quotes(published).get(quote)
+        if value is not None:
+            points.append(RatePoint(date=day, value=value))
+    return RateHistory(quote=quote, points=points)
+
+
+def usd_quotes(published: dict[str, float]) -> dict[str, float]:
+    dollar = published.get("USD")
+    if dollar is None:
+        return {}
+    return {"EUR": 1.0 / dollar, **{quote: value / dollar for quote, value in published.items()}}
+
+
+def percentage_change(current: float, previous: float | None) -> float | None:
+    return (current - previous) / previous * 100 if previous is not None else None
 
 
 async def run_worker(pool: asyncpg.Pool, settings: Settings) -> None:
