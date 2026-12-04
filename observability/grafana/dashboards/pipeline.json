@@ -684,7 +684,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{service=~\"$service\"} | json | level=~\"WARNING|ERROR|CRITICAL\"",
+          "expr": "{service=~\"$service\", level=~\"WARNING|ERROR|CRITICAL\"} | json",
           "datasource": {
             "type": "loki",
             "uid": "loki"
