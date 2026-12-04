@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FX Terminal</title>
+  <meta name="description" content="Compare four ECB reference exchange rates and automatic daily forecasts, and research currency markets with linked central-bank publications and financial news.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/terminal/assets/terminal.css">
+  <script src="/terminal/assets/terminal.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <h1>FX Terminal</h1>
+    <a href="/docs">API Docs</a>
+  </header>
+  <main>
+    <section aria-labelledby="rates-title">
+      <div class="section-bar">
+        <h2 id="rates-title">USD Reference Rates</h2>
+        <button id="refresh" type="button">Refresh</button>
+      </div>
+      <p class="meta">Units per 1 USD · Change vs. previous published rate</p>
+      <p id="quote-status" class="meta" role="status">Loading reference rates…</p>
+      <p id="publication-status" class="meta"></p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="USD reference rates">
+        <table>
+          <thead>
+            <tr><th scope="col">Pair</th><th scope="col">Rate</th><th scope="col">Change</th>
+              <th scope="col">Next rate</th><th scope="col">Signal</th></tr>
+          </thead>
+          <tbody>
+            <tr id="row-EUR">
+              <th scope="row"><button class="pair-chart" data-quote="EUR" aria-expanded="false" type="button">USD/EUR</button><span class="source">ECB</span></th>
+              <td class="rate">—</td><td class="change">—</td>
+              <td class="forecast">—</td><td class="forecast-signal">Loading…</td>
+            </tr>
+            <tr id="row-JPY">
+              <th scope="row"><button class="pair-chart" data-quote="JPY" aria-expanded="false" type="button">USD/JPY</button><span class="source">ECB</span></th>
+              <td class="rate">—</td><td class="change">—</td>
+              <td class="forecast">—</td><td class="forecast-signal">Loading…</td>
+            </tr>
+            <tr id="row-CNY">
+              <th scope="row"><button class="pair-chart" data-quote="CNY" aria-expanded="false" type="button">USD/CNY</button><span class="source">ECB</span></th>
+              <td class="rate">—</td><td class="change">—</td>
+              <td class="forecast">—</td><td class="forecast-signal">Loading…</td>
+            </tr>
+            <tr id="row-GBP">
+              <th scope="row"><button class="pair-chart" data-quote="GBP" aria-expanded="false" type="button">USD/GBP</button><span class="source">ECB</span></th>
+              <td class="rate">—</td><td class="change">—</td>
+              <td class="forecast">—</td><td class="forecast-signal">Loading…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="forecast-detail" class="meta" role="status">Loading saved forecasts…</p>
+      <details class="forecast-info">
+        <summary>Forecast details</summary>
+        <p class="meta">Daily estimates for the next ECB publication. Simple estimate uses historical changes; a reliable directional advantage has not been established. Rise chance estimates how likely the pair is to rise if it changes — it is not the size of the move. Ranges are approximate.</p>
+        <ul id="forecast-models"></ul>
+      </details>
+    </section>
+    <section aria-labelledby="brief-title">
+      <div class="section-bar"><h2 id="brief-title">Market Brief</h2></div>
+      <form id="brief-form">
+        <label for="question">Question about central-bank policy or currency markets</label>
+        <textarea id="question" maxlength="500" rows="3" required>What have the ECB and the Fed recently said about interest rates?</textarea>
+        <div class="brief-examples" aria-label="Example questions">
+          <button type="button" data-question="What is the latest USD/EUR rate?">Latest quote</button>
+          <button type="button" data-question="Why did USD/JPY move today?">Explain a move</button>
+          <button type="button" data-question="How could a Bank of Japan rate hike affect the US economy?">Policy impact</button>
+        </div>
+        <div class="actions">
+          <button type="submit">Ask</button>
+          <button id="save-brief" type="button" disabled>Save Brief</button>
+        </div>
+      </form>
+      <p class="meta" id="brief-status" role="status"></p>
+      <div id="brief-output" hidden>
+        <p id="brief-text"></p>
+        <div id="brief-sections"></div>
+        <details id="brief-research-panel" hidden>
+          <summary id="brief-research-count">Research</summary>
+          <ol id="brief-research"></ol>
+        </details>
+        <details id="brief-source-panel">
+          <summary id="brief-source-count">Sources</summary>
+          <ol id="brief-sources"></ol>
+        </details>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
