@@ -237,6 +237,11 @@ def percentage_change(current: float, previous: float | None) -> float | None:
 
 async def run_worker(pool: asyncpg.Pool, settings: Settings) -> None:
     """Обновлять данные независимо от API и повторять после сбоя источника."""
+    if settings.auto_forecasts_enabled:
+        from src.services.daily_forecasts import run_worker as run_forecasts
+
+        await run_forecasts(pool, settings)
+        return
     while True:
         try:
             count = await update_rates(pool, settings)

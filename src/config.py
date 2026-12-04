@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     model_alias: str = ""
     direction_model_prefix: str = "fx-predictor-ai-usd"
     direction_model_alias: str = "champion"
+    auto_forecasts_enabled: bool = False
+    forecast_poll_seconds: int = Field(default=120, ge=30, le=3600)
     ecb_history_url: str = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml"
     ecb_full_history_url: str = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml"
     brief_llm_base_url: str = "https://ftii.llm.actcognitive.org/v1"

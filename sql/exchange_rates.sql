@@ -41,3 +41,22 @@ CREATE TABLE IF NOT EXISTS market_briefs (
     sources JSONB NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS daily_forecasts (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    pair TEXT NOT NULL CHECK (pair IN ('USD/EUR','USD/JPY','USD/GBP','USD/CNY')),
+    as_of DATE NOT NULL,
+    forecast_date DATE NOT NULL CHECK (forecast_date > as_of),
+    model_name TEXT NOT NULL,
+    model_version TEXT NOT NULL,
+    input_hash TEXT NOT NULL,
+    result JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (pair, as_of, model_name, model_version, input_hash)
+);
+
+CREATE TABLE IF NOT EXISTS forecast_heads (
+    pair TEXT PRIMARY KEY,
+    forecast_id BIGINT NOT NULL REFERENCES daily_forecasts(id),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
