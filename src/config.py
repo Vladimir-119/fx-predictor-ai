@@ -1,6 +1,7 @@
 """Настройки из переменных окружения; версия из метаданных пакета."""
 
 from importlib.metadata import version as package_version
+from pathlib import Path
 from typing import ClassVar, Literal
 
 from pydantic import Field, SecretStr
@@ -26,8 +27,16 @@ class Settings(BaseSettings):
     mlflow_experiment: str = "fx-predictor-ai-usd-eur"
     model_name: str = "fx-predictor-ai-forecaster"
     model_alias: str = ""
+    direction_model_prefix: str = "fx-predictor-ai-usd"
+    direction_model_alias: str = "champion"
+    auto_forecasts_enabled: bool = False
+    forecast_poll_seconds: int = Field(default=120, ge=30, le=3600)
     ecb_history_url: str = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml"
     ecb_full_history_url: str = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml"
+    brief_llm_base_url: str = "https://ftii.llm.actcognitive.org/v1"
+    brief_llm_model: str = "bonsai2-27b"
+    brief_llm_api_key: SecretStr = SecretStr("")
+    brief_prompts_dir: Path = Path(__file__).with_name("prompts")
     update_interval_seconds: int = Field(default=3600, ge=60)
     rabbitmq_url: SecretStr = SecretStr("amqp://fx_predictor:change-me@localhost:5672/")
     tasks_enabled: bool = True

@@ -5,7 +5,14 @@ from datetime import UTC, datetime
 from asyncpg import PostgresError
 from fastapi import APIRouter, HTTPException, Request
 
-from src.schemas import ForecastRequest, ForecastResponse, ModelStatus, RatesResponse
+from src.schemas import (
+    ChartCurrency,
+    ForecastRequest,
+    ForecastResponse,
+    ModelStatus,
+    RateHistory,
+    RatesResponse,
+)
 from src.services import prediction, rates
 
 router = APIRouter(tags=["Forecasts"])
@@ -51,3 +58,12 @@ async def current_rates(request: Request) -> RatesResponse:
     except (PostgresError, OSError, TimeoutError) as exc:
         raise HTTPException(503, "PostgreSQL is unavailable") from exc
     return result
+
+
+@router.get("/api/v1/rates/{quote}/history", response_model=RateHistory)
+async def rate_history(quote: ChartCurrency, request: Request) -> RateHistory:
+    """Вернуть опубликованные точки для графика пары USD/XXX."""
+    try:
+        return await rates.chart_history(request.app.state.db_pool, quote, datetime.now(UTC))
+    except (PostgresError, OSError, TimeoutError) as exc:
+        raise HTTPException(503, "PostgreSQL is unavailable") from exc

@@ -2,6 +2,7 @@
 
 from unittest.mock import AsyncMock
 
+import matplotlib
 import pytest
 from asgi_lifespan import LifespanManager
 from asyncpg import Pool
@@ -10,6 +11,9 @@ from httpx import ASGITransport, AsyncClient
 from src import db
 from src.app import create_app
 from src.config import Settings
+
+# Tests save figures as artifacts and never need a desktop display.
+matplotlib.use("Agg")
 
 
 @pytest.fixture

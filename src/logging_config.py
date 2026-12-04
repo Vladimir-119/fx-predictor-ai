@@ -68,6 +68,8 @@ class JsonFormatter(logging.Formatter):
             "version",
             "model",
             "observations",
+            "pair",
+            "as_of",
             "attempt",
             "attempts",
             "outcome",

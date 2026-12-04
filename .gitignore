@@ -12,6 +12,7 @@ mlartifacts/
 .env.*
 !.env.example
 .envrc
+.private-prompts/
 .venv
 env/
 venv/

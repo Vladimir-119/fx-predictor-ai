@@ -10,6 +10,7 @@ mlartifacts/
 # Локальное окружение и секреты
 .venv
 .env
+.private-prompts
 .env.*
 !.env.example
 

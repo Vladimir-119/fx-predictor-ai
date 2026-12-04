@@ -6,21 +6,31 @@ import time
 import uuid
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from hashlib import sha256
+from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
 from opentelemetry import propagate
 from opentelemetry.trace import SpanKind, StatusCode
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from starlette.responses import JSONResponse, Response
+from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src import config, db, logging_config, messaging, telemetry
-from src.api import health, hello, process, tasks, version
-from src.services import prediction
+from src.api import brief, forecasts, health, hello, process, tasks, version
+from src.services import daily_forecasts, prediction
 
 log = logging.getLogger(__name__)
 MAX_REQUEST_BODY_BYTES = 64 * 1024
+TERMINAL_DIRECTORY = Path(__file__).with_name("terminal")
+TERMINAL_HTML = (TERMINAL_DIRECTORY / "index.html").read_text(encoding="utf-8")
+for asset in ("terminal.css", "terminal.js"):
+    asset_version = sha256((TERMINAL_DIRECTORY / asset).read_bytes()).hexdigest()[:12]
+    TERMINAL_HTML = TERMINAL_HTML.replace(
+        f'/terminal/assets/{asset}"', f'/terminal/assets/{asset}?v={asset_version}"'
+    )
 
 
 class RequestBodyLimitMiddleware:
@@ -107,6 +117,7 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
         TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts, www_redirect=False
     )
     app.state.settings = settings
+    app.state.daily_forecast_engine = daily_forecasts.ForecastEngine(settings)
     app.state.forecast_model = None
     app.state.task_broker = None
 
@@ -188,6 +199,14 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
     app.include_router(version.router)
     app.include_router(process.router)
     app.include_router(tasks.router)
+    app.include_router(brief.router)
+    app.include_router(forecasts.router)
+    app.mount("/terminal/assets", StaticFiles(directory=TERMINAL_DIRECTORY), name="terminal-assets")
+
+    @app.get("/terminal", include_in_schema=False)
+    async def terminal() -> HTMLResponse:
+        return HTMLResponse(TERMINAL_HTML, headers={"Cache-Control": "no-cache"})
+
     return app
 
 

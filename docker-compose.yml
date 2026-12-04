@@ -188,10 +188,21 @@ services:
       MLFLOW_TRACKING_URI: http://mlflow:5000
       MODEL_NAME: ${MODEL_NAME:-fx-predictor-ai-forecaster}
       MODEL_ALIAS: ${MODEL_ALIAS:-}
+      BRIEF_LLM_BASE_URL: ${BRIEF_LLM_BASE_URL:-https://ftii.llm.actcognitive.org/v1}
+      BRIEF_LLM_MODEL: ${BRIEF_LLM_MODEL:-bonsai2-27b}
+      BRIEF_LLM_API_KEY: ${BRIEF_LLM_API_KEY:-}
+      BRIEF_PROMPTS_DIR: /app/brief-prompts
+      DIRECTION_MODEL_PREFIX: ${DIRECTION_MODEL_PREFIX:-fx-predictor-ai-usd}
+      DIRECTION_MODEL_ALIAS: ${DIRECTION_MODEL_ALIAS:-champion}
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-fx_predictor}:${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}@rabbitmq:5672/
       TASKS_QUEUE: ${TASKS_QUEUE:-fx-predictor-ai.tasks}
       QUEUE_LIMIT: ${QUEUE_LIMIT:-20}
       INFERENCE_DELAY_SECONDS: ${INFERENCE_DELAY_SECONDS:-1}
+    volumes:
+      - type: bind
+        source: ${BRIEF_PROMPTS_DIR:-./src/prompts}
+        target: /app/brief-prompts
+        read_only: true
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
     depends_on:
@@ -275,6 +286,11 @@ services:
     environment:
       <<: *telemetry
       OTEL_SERVICE_NAME: fx-rate-worker
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      DIRECTION_MODEL_PREFIX: ${DIRECTION_MODEL_PREFIX:-fx-predictor-ai-usd}
+      DIRECTION_MODEL_ALIAS: ${DIRECTION_MODEL_ALIAS:-champion}
+      AUTO_FORECASTS_ENABLED: ${AUTO_FORECASTS_ENABLED:-true}
+      FORECAST_POLL_SECONDS: ${FORECAST_POLL_SECONDS:-120}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DATABASE_URL: postgresql://${POSTGRES_USER:-fx_predictor}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-fx_predictor_ai}
