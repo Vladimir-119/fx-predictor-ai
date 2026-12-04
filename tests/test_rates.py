@@ -136,3 +136,37 @@ async def test_next_publication_time_respects_dst_and_weekends(pool, day, expect
     pool.fetch.return_value = [{"quote": "USD", "rate_date": day, "value": 1.25}]
     result = await rates.latest_rates(pool, datetime.combine(day, time(18), UTC))
     assert result.next_publication_at.isoformat() == expected
+
+
+async def test_reference_rate_changes(client, pool):
+    pool.fetch.return_value = [
+        {"quote": "USD", "rate_date": date(2026, 10, 7), "value": 1.2},
+        {"quote": "JPY", "rate_date": date(2026, 10, 7), "value": 180},
+        {"quote": "CNY", "rate_date": date(2026, 10, 7), "value": 8},
+        {"quote": "USD", "rate_date": date(2026, 10, 6), "value": 1.25},
+        {"quote": "JPY", "rate_date": date(2026, 10, 6), "value": 200},
+    ]
+    data = (await client.get("/api/v1/rates")).json()
+    assert data["previous_date"] == "2026-10-06"
+    changes = {row["quote"]: row["change_pct"] for row in data["rates"]}
+    assert changes["EUR"] == pytest.approx((1.25 / 1.2 - 1) * 100)
+    assert changes["JPY"] == pytest.approx(-6.25)
+    assert changes["CNY"] is None
+
+
+async def test_chart_history_uses_ten_calendar_days_and_usd_cross_rates(client, pool):
+    pool.fetch.return_value = [
+        {"quote": "USD", "rate_date": date(2026, 12, 1), "value": 1.2},
+        {"quote": "JPY", "rate_date": date(2026, 12, 1), "value": 180},
+        {"quote": "USD", "rate_date": date(2026, 12, 2), "value": 1.25},
+        {"quote": "JPY", "rate_date": date(2026, 12, 2), "value": 200},
+    ]
+    response = await client.get("/api/v1/rates/JPY/history")
+    assert response.status_code == 200
+    assert response.json()["points"] == [
+        {"date": "2026-12-01", "value": 150.0},
+        {"date": "2026-12-02", "value": 160.0},
+    ]
+    _, start, end, quote = pool.fetch.await_args.args
+    assert (end - start).days == 9
+    assert quote == "JPY"

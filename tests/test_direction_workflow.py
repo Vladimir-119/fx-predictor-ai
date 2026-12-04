@@ -15,7 +15,6 @@ from mlflow import MlflowClient
 
 from src.ml import direction_data, direction_report, direction_train
 from src.ml.direction_features import FEATURES, training_frame
-from src.services.daily_forecasts import ModelStore
 
 
 async def test_official_snapshot_crosses_repeatability_and_integrity(
@@ -133,11 +132,12 @@ candidates=["prior","recent_prior","momentum","logistic","ridge_ar","catboost"]
             assert len(pair["cv"]) == 6 and pair["audit"]["observations"] > 0
             selected = client.get_model_version_by_alias(pair["model_name"], "champion")
             assert str(selected.version) == pair["model_version"]
-        loaded = ModelStore(settings).get("EUR")
+        eur = next(pair for pair in report["results"] if pair["pair"] == "USD/EUR")
+        loaded = mlflow.pyfunc.load_model(f"models:/{eur['model_name']}/{eur['model_version']}")
         inputs = training_frame(frame[["date", "EUR"]].rename(columns={"EUR": "rate"}))[
             FEATURES
         ].tail(3)
-        output = loaded.predictor.predict(inputs)
+        output = loaded.predict(inputs)
         assert output.probability_up.between(0, 1).all()
         monkeypatch.setattr(direction_report, "Settings", lambda: settings)
         png, csv, markdown = direction_report.create(report_path)
