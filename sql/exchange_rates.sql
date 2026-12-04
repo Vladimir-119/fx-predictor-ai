@@ -33,3 +33,11 @@ CREATE TABLE IF NOT EXISTS tasks (
     started_at TIMESTAMPTZ,
     finished_at TIMESTAMPTZ
 );
+
+CREATE TABLE IF NOT EXISTS market_briefs (
+    id UUID PRIMARY KEY,
+    question TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    sources JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

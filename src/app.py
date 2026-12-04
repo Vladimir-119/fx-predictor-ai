@@ -16,7 +16,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src import config, db, logging_config, messaging, telemetry
-from src.api import health, hello, process, tasks, version
+from src.api import brief, health, hello, process, tasks, version
 from src.services import prediction
 
 log = logging.getLogger(__name__)
@@ -188,6 +188,7 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
     app.include_router(version.router)
     app.include_router(process.router)
     app.include_router(tasks.router)
+    app.include_router(brief.router)
     return app
 
 
