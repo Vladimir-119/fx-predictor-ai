@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     mlflow_experiment: str = "fx-predictor-ai-usd-eur"
     model_name: str = "fx-predictor-ai-forecaster"
     model_alias: str = ""
+    direction_model_prefix: str = "fx-predictor-ai-usd"
+    direction_model_alias: str = "champion"
     ecb_history_url: str = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml"
     ecb_full_history_url: str = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml"
     update_interval_seconds: int = Field(default=3600, ge=60)

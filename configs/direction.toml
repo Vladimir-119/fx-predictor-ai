@@ -1,0 +1,14 @@
+# Frozen before examining new experiment results. All boundaries are target dates.
+development_end = 2026-07-31
+diagnostic_end = 2026-10-28
+evaluation_size = 756
+refit_every = 21
+training_size = 1260
+calibration_size = 63
+seed = 42
+signal_threshold = 0.60
+bootstrap_samples = 2000
+bootstrap_block = 21
+
+# Three learned approaches, with three simple directional controls.
+candidates = ["prior", "recent_prior", "momentum", "logistic", "ridge_ar", "catboost"]

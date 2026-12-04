@@ -1,5 +1,6 @@
 UV = uv run --extra web --extra ml
 EXPERIMENT_CONFIG ?= configs/experiments.toml
+export PYTHONIOENCODING = utf-8
 
 # RustFS доступен клиентам через MLflow, без прямых S3-ссылок.
 export MLFLOW_ENABLE_PROXY_MULTIPART_DOWNLOAD = false
@@ -41,6 +42,13 @@ eda:
 
 train:
 	$(UV) python -m src.ml.train --config "$(EXPERIMENT_CONFIG)"
+
+.PHONY: train-directions promote-directions
+train-directions:
+	$(UV) python -m src.ml.direction_train --config configs/direction.toml
+
+promote-directions:
+	$(UV) python -m src.ml.direction_train --config configs/direction.toml --promote
 
 .PHONY: training-data train-snapshot promote backfill-rates restart-model
 training-data:
